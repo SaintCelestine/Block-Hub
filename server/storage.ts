@@ -16,9 +16,11 @@ import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
-  // User operations (required for Replit Auth)
+  // User operations
   getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  createUser(user: UpsertUser & { passwordHash: string }): Promise<User>;
   getAllUsers(): Promise<User[]>;
   
   // Server operations
@@ -53,6 +55,11 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
   async upsertUser(userData: UpsertUser): Promise<User> {
     // Check if this is the first user - make them admin
     const existingUsers = await db.select().from(users).limit(1);
@@ -70,6 +77,21 @@ export class DatabaseStorage implements IStorage {
           ...userData,
           updatedAt: new Date(),
         },
+      })
+      .returning();
+    return user;
+  }
+
+  async createUser(userData: UpsertUser & { passwordHash: string }): Promise<User> {
+    // Check if this is the first user - make them admin
+    const existingUsers = await db.select().from(users).limit(1);
+    const isFirstUser = existingUsers.length === 0;
+    
+    const [user] = await db
+      .insert(users)
+      .values({
+        ...userData,
+        isAdmin: isFirstUser ? true : (userData.isAdmin ?? false),
       })
       .returning();
     return user;

@@ -13,6 +13,8 @@ import Servers from "@/pages/Servers";
 import ServerDetail from "@/pages/ServerDetail";
 import Favorites from "@/pages/Favorites";
 import Admin from "@/pages/Admin";
+import Register from "@/pages/Register";
+import Login from "@/pages/Login";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -22,6 +24,8 @@ function Router() {
       {isLoading || !isAuthenticated ? (
         <>
           <Route path="/" component={Landing} />
+          <Route path="/register" component={Register} />
+          <Route path="/login" component={Login} />
           <Route path="/servers" component={Servers} />
           <Route path="/servers/:id" component={ServerDetail} />
         </>

@@ -97,11 +97,16 @@ export default function Landing() {
               <Button
                 size="lg"
                 variant="outline"
-                onClick={() => (window.location.href = "/api/login")}
+                onClick={() => (window.location.href = "/login")}
                 data-testid="button-sign-in-hero"
               >
-                Sign In to Add Servers
+                Sign In
               </Button>
+              <Link href="/register">
+                <Button size="lg" variant="secondary" data-testid="button-register-hero">
+                  Create Account
+                </Button>
+              </Link>
             </div>
           </div>
         </div>

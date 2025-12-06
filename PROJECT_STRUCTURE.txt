@@ -1,0 +1,123 @@
+Block-Hub/
+|
++-- client/                          # Frontend React application
+|   +-- index.html                   # HTML entry point
+|   +-- public/
+|   |   +-- favicon.png              # Site favicon
+|   +-- src/
+|       +-- main.tsx                 # React entry point
+|       +-- App.tsx                  # Main app component with routing
+|       +-- index.css                # Global styles
+|       |
+|       +-- components/              # React components
+|       |   +-- Header.tsx           # Navigation header
+|       |   +-- ServerCard.tsx       # Server card display component
+|       |   +-- ServerCardSkeleton.tsx  # Loading skeleton for server cards
+|       |   +-- ServerForm.tsx       # Form for creating/editing servers
+|       |   +-- TagForm.tsx          # Form for creating/editing tags
+|       |   +-- ThemeProvider.tsx    # Theme context provider
+|       |   +-- ThemeToggle.tsx      # Dark/light mode toggle
+|       |   |
+|       |   +-- ui/                  # shadcn/ui component library (50+ components)
+|       |       +-- accordion.tsx
+|       |       +-- alert-dialog.tsx
+|       |       +-- alert.tsx
+|       |       +-- aspect-ratio.tsx
+|       |       +-- avatar.tsx
+|       |       +-- badge.tsx
+|       |       +-- breadcrumb.tsx
+|       |       +-- button.tsx
+|       |       +-- calendar.tsx
+|       |       +-- card.tsx
+|       |       +-- carousel.tsx
+|       |       +-- chart.tsx
+|       |       +-- checkbox.tsx
+|       |       +-- collapsible.tsx
+|       |       +-- command.tsx
+|       |       +-- context-menu.tsx
+|       |       +-- dialog.tsx
+|       |       +-- drawer.tsx
+|       |       +-- dropdown-menu.tsx
+|       |       +-- form.tsx
+|       |       +-- hover-card.tsx
+|       |       +-- input-otp.tsx
+|       |       +-- input.tsx
+|       |       +-- label.tsx
+|       |       +-- menubar.tsx
+|       |       +-- navigation-menu.tsx
+|       |       +-- pagination.tsx
+|       |       +-- popover.tsx
+|       |       +-- progress.tsx
+|       |       +-- radio-group.tsx
+|       |       +-- resizable.tsx
+|       |       +-- scroll-area.tsx
+|       |       +-- select.tsx
+|       |       +-- separator.tsx
+|       |       +-- sheet.tsx
+|       |       +-- sidebar.tsx
+|       |       +-- skeleton.tsx
+|       |       +-- slider.tsx
+|       |       +-- switch.tsx
+|       |       +-- table.tsx
+|       |       +-- tabs.tsx
+|       |       +-- textarea.tsx
+|       |       +-- toast.tsx
+|       |       +-- toaster.tsx
+|       |       +-- toggle-group.tsx
+|       |       +-- toggle.tsx
+|       |       +-- tooltip.tsx
+|       |
+|       +-- pages/                   # Page components
+|       |   +-- Landing.tsx          # Landing/home page (unauthenticated)
+|       |   +-- Home.tsx            # Home dashboard (authenticated)
+|       |   +-- Login.tsx           # Login page
+|       |   +-- Register.tsx        # Registration page
+|       |   +-- Servers.tsx         # Server listing page
+|       |   +-- ServerDetail.tsx    # Individual server detail page
+|       |   +-- Favorites.tsx       # User favorites page
+|       |   +-- Admin.tsx           # Admin panel
+|       |   +-- not-found.tsx      # 404 page
+|       |
+|       +-- hooks/                  # Custom React hooks
+|       |   +-- useAuth.ts          # Authentication hook
+|       |   +-- use-mobile.tsx      # Mobile detection hook
+|       |   +-- use-toast.ts        # Toast notification hook
+|       |
+|       +-- lib/                    # Utility libraries
+|           +-- authUtils.ts        # Authentication utilities
+|           +-- queryClient.ts      # React Query client setup
+|           +-- utils.ts            # General utilities
+|
++-- server/                         # Backend Express server
+|   +-- index.ts                    # Server entry point
+|   +-- db.ts                       # Database connection (SQLite)
+|   +-- routes.ts                   # API route handlers
+|   +-- storage.ts                  # Database operations layer
+|   +-- replitAuth.ts               # Authentication setup (Replit OIDC + local dev)
+|   +-- static.ts                   # Static file serving (production)
+|   +-- vite.ts                     # Vite dev server integration
+|
++-- shared/                         # Shared code between client and server
+|   +-- schema.ts                   # Database schema (Drizzle ORM)
+|
++-- script/                         # Build and utility scripts
+|   +-- build.ts                    # Production build script
+|   +-- add-password-column.ts      # Database migration script
+|
++-- node_modules/                   # NPM dependencies (excluded from structure)
+|
++-- database.sqlite                 # SQLite database file
+|
++-- package.json                    # NPM package configuration
++-- package-lock.json               # NPM lock file
++-- tsconfig.json                   # TypeScript configuration
++-- vite.config.ts                  # Vite build configuration
+-- tailwind.config.ts              # Tailwind CSS configuration
+-- postcss.config.js               # PostCSS configuration
+-- drizzle.config.ts               # Drizzle ORM configuration
+-- components.json                 # shadcn/ui configuration
+-- .env                            # Environment variables (not in repo)
+-- ANALYSIS.md                     # Project analysis document
+-- design_guidelines.md            # Design system guidelines
+-- replit.md                       # Replit-specific documentation
+-- PROJECT_STRUCTURE.txt           # This file

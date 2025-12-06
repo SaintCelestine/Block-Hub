@@ -1,82 +1,86 @@
 import { sql, relations } from "drizzle-orm";
 import {
   index,
-  jsonb,
-  pgTable,
-  timestamp,
-  varchar,
+  sqliteTable,
   text,
   integer,
-  boolean,
-  serial,
-} from "drizzle-orm/pg-core";
+  blob,
+} from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Session storage table for Replit Auth
-export const sessions = pgTable(
+export const sessions = sqliteTable(
   "sessions",
   {
-    sid: varchar("sid").primaryKey(),
-    sess: jsonb("sess").notNull(),
-    expire: timestamp("expire").notNull(),
+    sid: text("sid").primaryKey(),
+    sess: text("sess").notNull(), // JSON stored as text in SQLite
+    expire: integer("expire", { mode: "timestamp" }).notNull(),
   },
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table for Replit Auth
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: varchar("email").unique(),
-  firstName: varchar("first_name"),
-  lastName: varchar("last_name"),
-  profileImageUrl: varchar("profile_image_url"),
-  isAdmin: boolean("is_admin").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+// User storage table
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey().$defaultFn(() => {
+    // Generate UUID v4
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      const r = Math.random() * 16 | 0;
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }),
+  email: text("email").unique().notNull(),
+  passwordHash: text("password_hash"), // Hashed password (nullable for migration)
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profileImageUrl: text("profile_image_url"),
+  isAdmin: integer("is_admin", { mode: "boolean" }).default(false),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
 
 // Server categories/tags table
-export const serverTags = pgTable("server_tags", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 50 }).notNull().unique(),
-  color: varchar("color", { length: 7 }).default("#22c55e"),
-  createdAt: timestamp("created_at").defaultNow(),
+export const serverTags = sqliteTable("server_tags", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull().unique(),
+  color: text("color").default("#22c55e"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
 
 // Minecraft servers table
-export const servers = pgTable("servers", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 100 }).notNull(),
-  ipAddress: varchar("ip_address", { length: 255 }).notNull(),
+export const servers = sqliteTable("servers", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  ipAddress: text("ip_address").notNull(),
   port: integer("port").default(25565),
   description: text("description"),
-  version: varchar("version", { length: 50 }),
+  version: text("version"),
   maxPlayers: integer("max_players").default(100),
   currentPlayers: integer("current_players").default(0),
-  iconUrl: varchar("icon_url", { length: 500 }),
-  websiteUrl: varchar("website_url", { length: 500 }),
-  discordUrl: varchar("discord_url", { length: 500 }),
-  isOnline: boolean("is_online").default(true),
-  isFeatured: boolean("is_featured").default(false),
-  ownerId: varchar("owner_id").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  iconUrl: text("icon_url"),
+  websiteUrl: text("website_url"),
+  discordUrl: text("discord_url"),
+  isOnline: integer("is_online", { mode: "boolean" }).default(true),
+  isFeatured: integer("is_featured", { mode: "boolean" }).default(false),
+  ownerId: text("owner_id").references(() => users.id),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
 
 // Server to tags junction table (many-to-many)
-export const serverToTags = pgTable("server_to_tags", {
-  id: serial("id").primaryKey(),
+export const serverToTags = sqliteTable("server_to_tags", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   serverId: integer("server_id").references(() => servers.id, { onDelete: "cascade" }).notNull(),
   tagId: integer("tag_id").references(() => serverTags.id, { onDelete: "cascade" }).notNull(),
 });
 
 // User favorites table
-export const favorites = pgTable("favorites", {
-  id: serial("id").primaryKey(),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+export const favorites = sqliteTable("favorites", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   serverId: integer("server_id").references(() => servers.id, { onDelete: "cascade" }).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
 
 // Relations

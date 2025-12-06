@@ -107,10 +107,15 @@ export function Header() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button onClick={() => (window.location.href = "/api/login")} data-testid="button-login">
-                <LogIn className="mr-2 h-4 w-4" />
-                Sign In
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => (window.location.href = "/register")} data-testid="button-register">
+                  Sign Up
+                </Button>
+                <Button onClick={() => (window.location.href = "/login")} data-testid="button-login">
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Sign In
+                </Button>
+              </div>
             )}
 
             <Button

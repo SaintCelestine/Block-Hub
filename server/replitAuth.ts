@@ -5,8 +5,16 @@ import passport from "passport";
 import session from "express-session";
 import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
-import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
+
+// Extend Express Request to include login method
+declare global {
+  namespace Express {
+    interface Request {
+      login: (user: any, callback: (err?: any) => void) => void;
+    }
+  }
+}
 
 const getOidcConfig = memoize(
   async () => {
@@ -18,14 +26,16 @@ const getOidcConfig = memoize(
   { maxAge: 3600 * 1000 }
 );
 
-export function getSession() {
+export async function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
-  const pgStore = connectPg(session);
-  const sessionStore = new pgStore({
-    conString: process.env.DATABASE_URL,
-    createTableIfMissing: false,
-    ttl: sessionTtl,
-    tableName: "sessions",
+  // For SQLite, we'll use memorystore or a custom SQLite store
+  // For now, using memorystore which works with SQLite
+  // memorystore is a CommonJS module, so we need to use createRequire
+  const { createRequire } = await import("module");
+  const require = createRequire(import.meta.url);
+  const MemoryStore = require("memorystore")(session);
+  const sessionStore = new MemoryStore({
+    checkPeriod: 86400000, // prune expired entries every 24h
   });
   return session({
     secret: process.env.SESSION_SECRET!,
@@ -34,7 +44,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === "production", // Only secure in production
       maxAge: sessionTtl,
     },
   });
@@ -62,11 +72,15 @@ async function upsertUser(claims: any) {
 
 export async function setupAuth(app: Express) {
   app.set("trust proxy", 1);
-  app.use(getSession());
+  app.use(await getSession());
   app.use(passport.initialize());
   app.use(passport.session());
 
-  const config = await getOidcConfig();
+  // Only get OIDC config if not in dev mode
+  let config: any = null;
+  if (!(process.env.NODE_ENV === "development" && (!process.env.REPL_ID || process.env.REPL_ID === "your-replit-id"))) {
+    config = await getOidcConfig();
+  }
 
   const verify: VerifyFunction = async (
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
@@ -81,6 +95,7 @@ export async function setupAuth(app: Express) {
   const registeredStrategies = new Set<string>();
 
   const ensureStrategy = (domain: string) => {
+    if (!config) return; // Skip if no config (dev mode)
     const strategyName = `replitauth:${domain}`;
     if (!registeredStrategies.has(strategyName)) {
       const strategy = new Strategy(
@@ -100,7 +115,13 @@ export async function setupAuth(app: Express) {
   passport.serializeUser((user: Express.User, cb) => cb(null, user));
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
-  app.get("/api/login", (req, res, next) => {
+  app.get("/api/login", async (req, res, next) => {
+    // Redirect to login page for local development
+    if (process.env.NODE_ENV === "development" && (!process.env.REPL_ID || process.env.REPL_ID === "your-replit-id")) {
+      return res.redirect("/login");
+    }
+    
+    // Use Replit OIDC for production
     ensureStrategy(req.hostname);
     passport.authenticate(`replitauth:${req.hostname}`, {
       prompt: "login consent",
@@ -116,7 +137,22 @@ export async function setupAuth(app: Express) {
     })(req, res, next);
   });
 
-  app.get("/api/logout", (req, res) => {
+  app.get("/api/logout", async (req, res) => {
+    // Dev mode: simple logout for local development
+    if (process.env.NODE_ENV === "development" && (!process.env.REPL_ID || process.env.REPL_ID === "your-replit-id")) {
+      req.logout(() => {
+        res.redirect("/");
+      });
+      return;
+    }
+    
+    if (!config) {
+      req.logout(() => {
+        res.redirect("/");
+      });
+      return;
+    }
+    
     req.logout(() => {
       res.redirect(
         client.buildEndSessionUrl(config, {

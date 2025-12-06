@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
 import { insertServerSchema, insertServerTagSchema } from "@shared/schema";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
 
 export async function registerRoutes(server: Server, app: Express): Promise<void> {
   // Auth middleware
@@ -18,6 +19,109 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Registration route
+  app.post("/api/auth/register", async (req: any, res) => {
+    try {
+      const { email, password, firstName, lastName } = req.body;
+
+      if (!email || !password || !firstName || !lastName) {
+        return res.status(400).json({ message: "Email, password, first name, and last name are required" });
+      }
+
+      if (password.length < 6) {
+        return res.status(400).json({ message: "Password must be at least 6 characters long" });
+      }
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      
+      if (existingUser) {
+        return res.status(400).json({ message: "User with this email already exists" });
+      }
+
+      // Hash the password
+      const passwordHash = await bcrypt.hash(password, 10);
+
+      // Generate a unique ID
+      const userId = `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+      // Check if this is the first user (becomes admin)
+      const allUsers = await storage.getAllUsers();
+      const isFirstUser = allUsers.length === 0;
+
+      // Create the user (first user becomes admin)
+      const newUser = await storage.createUser({
+        id: userId,
+        email,
+        passwordHash,
+        firstName,
+        lastName,
+        profileImageUrl: null,
+        isAdmin: isFirstUser,
+      });
+
+      res.status(201).json({ 
+        message: "Account created successfully. Please log in.",
+        user: { id: newUser.id, email: newUser.email, firstName: newUser.firstName, lastName: newUser.lastName }
+      });
+    } catch (error) {
+      console.error("Error registering user:", error);
+      res.status(500).json({ message: "Failed to register user" });
+    }
+  });
+
+  // Login route (email/password)
+  app.post("/api/auth/login", async (req: any, res) => {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
+      }
+
+      // Find user by email
+      const user = await storage.getUserByEmail(email);
+
+      if (!user || !user.passwordHash) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      // Verify password
+      const isValidPassword = await bcrypt.compare(password, user.passwordHash);
+      
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      // Create session
+      const sessionUser = {
+        claims: { 
+          sub: user.id, 
+          email: user.email, 
+          first_name: user.firstName, 
+          last_name: user.lastName 
+        },
+        access_token: "local-token",
+        refresh_token: "local-refresh-token",
+        expires_at: Math.floor(Date.now() / 1000) + 3600 * 24 * 7, // 7 days
+      };
+
+      (req as any).login(sessionUser, (err: any) => {
+        if (err) {
+          console.error("Error logging in:", err);
+          return res.status(500).json({ message: "Failed to log in" });
+        }
+        res.json({ 
+          message: "Logged in successfully",
+          user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, isAdmin: user.isAdmin }
+        });
+      });
+    } catch (error) {
+      console.error("Error logging in:", error);
+      res.status(500).json({ message: "Failed to log in" });
     }
   });
 
