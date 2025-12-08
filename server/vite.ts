@@ -35,12 +35,22 @@ export async function setupVite(server: Server, app: Express) {
     const url = req.originalUrl;
 
     try {
-      const clientTemplate = path.resolve(
-        import.meta.dirname,
-        "..",
-        "client",
-        "index.html",
-      );
+      // In production (CJS bundle), import.meta.dirname is undefined
+      // Use process.cwd() and relative path instead
+      const getClientTemplatePath = () => {
+        try {
+          // @ts-ignore - import.meta.dirname may not exist in CJS
+          if (typeof import.meta !== 'undefined' && import.meta.dirname) {
+            // @ts-ignore
+            return path.resolve(import.meta.dirname, "..", "client", "index.html");
+          }
+        } catch {
+          // import.meta not available
+        }
+        // Fallback: use process.cwd() and relative path
+        return path.resolve(process.cwd(), "client", "index.html");
+      };
+      const clientTemplate = getClientTemplatePath();
 
       // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");

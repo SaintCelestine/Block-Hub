@@ -19,7 +19,27 @@ export async function getSession() {
   // Note: For production, consider using a PostgreSQL session store
   // memorystore is a CommonJS module, so we need to use createRequire
   const { createRequire } = await import("module");
-  const require = createRequire(import.meta.url);
+  const { pathToFileURL } = await import("url");
+  
+  // In CJS bundle, import.meta.url is undefined, so we use a workaround
+  // createRequire needs a valid file URL, so we create one from process.cwd()
+  let require: NodeRequire;
+  try {
+    // Try to use import.meta.url if available (ESM/development)
+    if (typeof import.meta !== 'undefined' && import.meta.url) {
+      require = createRequire(import.meta.url);
+    } else {
+      // Fallback for CJS bundle: create a file URL from process.cwd()
+      // This works because createRequire just needs a valid URL to resolve from
+      const dummyFileUrl = pathToFileURL(path.resolve(process.cwd(), "package.json"));
+      require = createRequire(dummyFileUrl);
+    }
+  } catch (error) {
+    // If all else fails, try with a simple path
+    const dummyFileUrl = pathToFileURL(path.resolve(process.cwd(), "package.json"));
+    require = createRequire(dummyFileUrl);
+  }
+  
   const MemoryStore = require("memorystore")(session);
   const sessionStore = new MemoryStore({
     checkPeriod: 86400000, // prune expired entries every 24h
