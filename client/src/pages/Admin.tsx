@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import {
   Server,
   Plus,
@@ -10,6 +11,8 @@ import {
   Globe,
   Shield,
   Search,
+  RefreshCw,
+  Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -66,8 +69,8 @@ export default function Admin() {
   useEffect(() => {
     if (!authLoading && (!isAuthenticated || !user?.isAdmin)) {
       toast({
-        title: "Unauthorized",
-        description: "You don't have access to the admin panel.",
+        title: "Неавторизовано",
+        description: "У тебе немає доступу до панелі адміна.",
         variant: "destructive",
       });
       setTimeout(() => {
@@ -76,9 +79,13 @@ export default function Admin() {
     }
   }, [isAuthenticated, authLoading, user, toast]);
 
+  // Enable WebSocket for real-time updates
+  useWebSocket();
+
   const { data: servers, isLoading: serversLoading } = useQuery<ServerWithTags[]>({
     queryKey: ["/api/servers"],
     enabled: isAuthenticated && user?.isAdmin,
+    // Removed refetchInterval - now using WebSocket for real-time updates
   });
 
   const { data: tags, isLoading: tagsLoading } = useQuery<ServerTag[]>({
@@ -128,6 +135,51 @@ export default function Admin() {
     },
   });
 
+  const checkServerMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest("POST", `/api/servers/${id}/check`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/servers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      toast({
+        title: "Server status updated",
+        description: "The server status has been checked and updated.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to check server status",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const checkAllServersMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", "/api/admin/check-all-servers");
+    },
+    onSuccess: () => {
+      toast({
+        title: "Server check initiated",
+        description: "Checking all servers. This may take a few moments.",
+      });
+      // Refresh after a delay
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["/api/servers"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      }, 3000);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to check servers",
+        variant: "destructive",
+      });
+    },
+  });
+
   const filteredServers = servers?.filter(
     (server) =>
       server.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -164,9 +216,9 @@ export default function Admin() {
                 style={{ fontFamily: "Space Grotesk, sans-serif" }}
                 data-testid="text-admin-title"
               >
-                Admin Panel
+                Панель адміна
               </h1>
-              <p className="text-sm text-muted-foreground">Manage servers, tags, and users</p>
+              <p className="text-sm text-muted-foreground">Керування серверами, тегами та користувачами</p>
             </div>
           </div>
         </div>
@@ -182,7 +234,7 @@ export default function Admin() {
                   <div className="text-2xl font-bold" data-testid="text-total-servers">
                     {stats?.servers || servers?.length || 0}
                   </div>
-                  <div className="text-sm text-muted-foreground">Total Servers</div>
+                  <div className="text-sm text-muted-foreground">Всього серверів</div>
                 </div>
               </div>
             </CardContent>
@@ -197,7 +249,7 @@ export default function Admin() {
                   <div className="text-2xl font-bold" data-testid="text-total-players">
                     {stats?.players?.toLocaleString() || 0}
                   </div>
-                  <div className="text-sm text-muted-foreground">Players Online</div>
+                  <div className="text-sm text-muted-foreground">Гравців онлайн</div>
                 </div>
               </div>
             </CardContent>
@@ -212,7 +264,7 @@ export default function Admin() {
                   <div className="text-2xl font-bold" data-testid="text-total-tags">
                     {tags?.length || 0}
                   </div>
-                  <div className="text-sm text-muted-foreground">Categories</div>
+                  <div className="text-sm text-muted-foreground">Категорії</div>
                 </div>
               </div>
             </CardContent>
@@ -227,7 +279,7 @@ export default function Admin() {
                   <div className="text-2xl font-bold" data-testid="text-online-servers">
                     {servers?.filter((s) => s.isOnline).length || 0}
                   </div>
-                  <div className="text-sm text-muted-foreground">Servers Online</div>
+                  <div className="text-sm text-muted-foreground">Серверів онлайн</div>
                 </div>
               </div>
             </CardContent>
@@ -238,11 +290,11 @@ export default function Admin() {
           <TabsList>
             <TabsTrigger value="servers" className="gap-2" data-testid="tab-servers">
               <Server className="h-4 w-4" />
-              Servers
+              Сервери
             </TabsTrigger>
             <TabsTrigger value="tags" className="gap-2" data-testid="tab-tags">
               <Tag className="h-4 w-4" />
-              Tags
+              Теги
             </TabsTrigger>
           </TabsList>
 
@@ -251,24 +303,36 @@ export default function Admin() {
               <div className="relative flex-1 max-w-sm">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search servers..."
+                  placeholder="Пошук серверів..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-10"
                   data-testid="input-search-servers"
                 />
               </div>
-              <Button
-                onClick={() => {
-                  setEditingServer(null);
-                  setServerFormOpen(true);
-                }}
-                className="gap-2"
-                data-testid="button-add-server"
-              >
-                <Plus className="h-4 w-4" />
-                Add Server
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => checkAllServersMutation.mutate()}
+                  disabled={checkAllServersMutation.isPending}
+                  className="gap-2"
+                  data-testid="button-check-all-servers"
+                >
+                  <Activity className={`h-4 w-4 ${checkAllServersMutation.isPending ? "animate-spin" : ""}`} />
+                  {checkAllServersMutation.isPending ? "Перевірка..." : "Перевірити всі"}
+                </Button>
+                <Button
+                  onClick={() => {
+                    setEditingServer(null);
+                    setServerFormOpen(true);
+                  }}
+                  className="gap-2"
+                  data-testid="button-add-server"
+                >
+                  <Plus className="h-4 w-4" />
+                  Додати сервер
+                </Button>
+              </div>
             </div>
 
             <Card>
@@ -283,12 +347,12 @@ export default function Admin() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Server</TableHead>
-                        <TableHead>IP Address</TableHead>
-                        <TableHead>Players</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Tags</TableHead>
-                        <TableHead className="w-[100px]">Actions</TableHead>
+                        <TableHead>Сервер</TableHead>
+                        <TableHead>IP адреса</TableHead>
+                        <TableHead>Гравці</TableHead>
+                        <TableHead>Статус</TableHead>
+                        <TableHead>Теги</TableHead>
+                        <TableHead className="w-[150px]">Дії</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -311,7 +375,7 @@ export default function Admin() {
                             </div>
                           </TableCell>
                           <TableCell className="font-mono text-sm">
-                            {server.ipAddress}
+                            {server.ipAddress}:{server.port || 25565}
                           </TableCell>
                           <TableCell>
                             {server.currentPlayers}/{server.maxPlayers}
@@ -323,7 +387,7 @@ export default function Admin() {
                                   server.isOnline ? "bg-status-online" : "bg-status-offline"
                                 }`}
                               />
-                              {server.isOnline ? "Online" : "Offline"}
+                              {server.isOnline ? "Онлайн" : "Офлайн"}
                             </div>
                           </TableCell>
                           <TableCell>
@@ -347,6 +411,16 @@ export default function Admin() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => checkServerMutation.mutate(server.id)}
+                                disabled={checkServerMutation.isPending}
+                                title="Check server status"
+                                data-testid={`button-check-server-${server.id}`}
+                              >
+                                <RefreshCw className={`h-4 w-4 ${checkServerMutation.isPending ? "animate-spin" : ""}`} />
+                              </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -378,7 +452,7 @@ export default function Admin() {
                 ) : (
                   <div className="flex flex-col items-center justify-center py-16 text-center">
                     <Server className="h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground">No servers found</p>
+                    <p className="text-muted-foreground">Серверів не знайдено</p>
                   </div>
                 )}
               </CardContent>
@@ -396,7 +470,7 @@ export default function Admin() {
                 data-testid="button-add-tag"
               >
                 <Plus className="h-4 w-4" />
-                Add Tag
+                Додати тег
               </Button>
             </div>
 
@@ -412,10 +486,10 @@ export default function Admin() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Color</TableHead>
-                        <TableHead>Servers</TableHead>
-                        <TableHead className="w-[100px]">Actions</TableHead>
+                        <TableHead>Назва</TableHead>
+                        <TableHead>Колір</TableHead>
+                        <TableHead>Сервери</TableHead>
+                        <TableHead className="w-[150px]">Дії</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -476,7 +550,7 @@ export default function Admin() {
                 ) : (
                   <div className="flex flex-col items-center justify-center py-16 text-center">
                     <Tag className="h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground">No tags created yet</p>
+                    <p className="text-muted-foreground">Теги ще не створені</p>
                   </div>
                 )}
               </CardContent>
@@ -489,12 +563,12 @@ export default function Admin() {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingServer ? "Edit Server" : "Add New Server"}
+              {editingServer ? "Редагувати сервер" : "Додати новий сервер"}
             </DialogTitle>
             <DialogDescription>
               {editingServer
-                ? "Update the server information below."
-                : "Fill in the details to add a new Minecraft server."}
+                ? "Онови інформацію про сервер нижче."
+                : "Заповни деталі, щоб додати новий сервер Minecraft."}
             </DialogDescription>
           </DialogHeader>
           <ServerForm
@@ -507,11 +581,11 @@ export default function Admin() {
       <Dialog open={tagFormOpen} onOpenChange={setTagFormOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingTag ? "Edit Tag" : "Add New Tag"}</DialogTitle>
+            <DialogTitle>{editingTag ? "Редагувати тег" : "Додати новий тег"}</DialogTitle>
             <DialogDescription>
               {editingTag
-                ? "Update the tag information below."
-                : "Create a new tag for categorizing servers."}
+                ? "Онови інформацію про тег нижче."
+                : "Створи новий тег для категоризації серверів."}
             </DialogDescription>
           </DialogHeader>
           <TagForm tag={editingTag} onSuccess={() => setTagFormOpen(false)} />

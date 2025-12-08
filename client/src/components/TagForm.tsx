@@ -17,8 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import type { ServerTag } from "@shared/schema";
 
 const tagFormSchema = z.object({
-  name: z.string().min(1, "Name is required").max(50),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Invalid hex color"),
+  name: z.string().min(1, "Назва обов'язкова").max(50),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Невірний hex колір"),
 });
 
 type TagFormValues = z.infer<typeof tagFormSchema>;
@@ -70,8 +70,8 @@ export function TagForm({ tag, onSuccess }: TagFormProps) {
     },
     onError: (error: Error) => {
       toast({
-        title: "Error",
-        description: error.message || "Failed to save tag",
+        title: "Помилка",
+        description: error.message || "Не вдалося зберегти тег",
         variant: "destructive",
       });
     },
@@ -89,9 +89,9 @@ export function TagForm({ tag, onSuccess }: TagFormProps) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tag Name *</FormLabel>
+              <FormLabel>Назва тегу *</FormLabel>
               <FormControl>
-                <Input placeholder="Survival" {...field} data-testid="input-tag-name" />
+                <Input placeholder="Виживання" {...field} data-testid="input-tag-name" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -103,7 +103,7 @@ export function TagForm({ tag, onSuccess }: TagFormProps) {
           name="color"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Color *</FormLabel>
+              <FormLabel>Колір *</FormLabel>
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-2">
                   {colorPresets.map((color) => (
@@ -142,7 +142,7 @@ export function TagForm({ tag, onSuccess }: TagFormProps) {
 
         <div className="flex justify-end gap-3">
           <Button type="submit" disabled={mutation.isPending} data-testid="button-submit-tag">
-            {mutation.isPending ? "Saving..." : tag ? "Update Tag" : "Create Tag"}
+            {mutation.isPending ? "Збереження..." : tag ? "Оновити тег" : "Створити тег"}
           </Button>
         </div>
       </form>

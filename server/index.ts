@@ -3,9 +3,13 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { wsManager } from "./websocket";
 
 const app = express();
 const httpServer = createServer(app);
+
+// Initialize WebSocket server
+wsManager.initialize(httpServer);
 
 declare module "http" {
   interface IncomingMessage {
@@ -70,6 +74,17 @@ app.use((req, res, next) => {
     res.status(status).json({ message });
     throw err;
   });
+
+  // Start server monitoring in development and production
+  // Only if explicitly enabled (to avoid overwriting manual changes)
+  if (process.env.NODE_ENV !== "test" && process.env.ENABLE_AUTO_MONITORING !== "false") {
+    const { startMonitoring } = await import("./monitor");
+    const intervalMinutes = parseInt(process.env.MONITOR_INTERVAL_MINUTES || "1", 10); // Default 1 minute
+    startMonitoring(intervalMinutes);
+    console.log(`[Server] Auto-monitoring enabled (checks every ${intervalMinutes} minutes)`);
+  } else {
+    console.log(`[Server] Auto-monitoring disabled (set ENABLE_AUTO_MONITORING=false to disable)`);
+  }
 
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route

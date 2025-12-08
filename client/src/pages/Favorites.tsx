@@ -16,8 +16,8 @@ export default function Favorites() {
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
+        title: "Неавторизовано",
+        description: "Ви вийшли з системи. Вхід знову...",
         variant: "destructive",
       });
       setTimeout(() => {
@@ -60,11 +60,11 @@ export default function Favorites() {
               style={{ fontFamily: "Space Grotesk, sans-serif" }}
               data-testid="text-page-title"
             >
-              Your Favorites
+              Твоє обране
             </h1>
           </div>
           <p className="mt-2 text-muted-foreground">
-            Servers you've saved for quick access
+            Сервери, які ти зберіг для швидкого доступу
           </p>
         </div>
 
@@ -85,14 +85,14 @@ export default function Favorites() {
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted mb-4">
               <Heart className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h3 className="text-lg font-semibold mb-2">No favorites yet</h3>
+            <h3 className="text-lg font-semibold mb-2">Поки що немає обраного</h3>
             <p className="text-muted-foreground max-w-md mb-6">
-              Start browsing servers and click the heart icon to add them to your favorites.
+              Почни переглядати сервери та натискай на іконку серця, щоб додати їх до обраного.
             </p>
             <Link href="/servers">
               <Button className="gap-2" data-testid="button-browse-servers">
                 <Server className="h-4 w-4" />
-                Browse Servers
+                Переглянути сервери
               </Button>
             </Link>
           </div>

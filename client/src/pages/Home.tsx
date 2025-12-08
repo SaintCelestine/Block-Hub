@@ -7,9 +7,13 @@ import type { ServerWithTags } from "@shared/schema";
 import { ServerCard } from "@/components/ServerCard";
 import { ServerCardSkeleton } from "@/components/ServerCardSkeleton";
 import { useAuth } from "@/hooks/useAuth";
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 export default function Home() {
   const { user } = useAuth();
+  
+  // Enable WebSocket for real-time updates
+  useWebSocket();
 
   const { data: servers, isLoading } = useQuery<ServerWithTags[]>({
     queryKey: ["/api/servers"],
@@ -34,10 +38,10 @@ export default function Home() {
                 style={{ fontFamily: "Space Grotesk, sans-serif" }}
                 data-testid="text-welcome"
               >
-                Welcome back, {user?.firstName || "Player"}!
+                З поверненням, {user?.firstName || "Гравцю"}!
               </h1>
               <p className="mt-2 text-muted-foreground">
-                Discover new Minecraft servers or check on your favorites
+                Відкривай нові сервери Minecraft або перевіряй своє обране
               </p>
             </div>
 
@@ -45,14 +49,14 @@ export default function Home() {
               <Link href="/servers">
                 <Button className="gap-2" data-testid="button-browse">
                   <Server className="h-4 w-4" />
-                  Browse Servers
+                  Переглянути сервери
                 </Button>
               </Link>
               {user?.isAdmin && (
                 <Link href="/admin">
                   <Button variant="outline" className="gap-2" data-testid="button-admin">
                     <Shield className="h-4 w-4" />
-                    Admin Panel
+                    Панель адміна
                   </Button>
                 </Link>
               )}
@@ -64,19 +68,19 @@ export default function Home() {
               <Card>
                 <CardContent className="p-4">
                   <div className="text-2xl font-bold text-primary">{stats.servers}</div>
-                  <div className="text-sm text-muted-foreground">Total Servers</div>
+                  <div className="text-sm text-muted-foreground">Всього серверів</div>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="p-4">
                   <div className="text-2xl font-bold text-primary">{stats.players.toLocaleString()}</div>
-                  <div className="text-sm text-muted-foreground">Players Online</div>
+                  <div className="text-sm text-muted-foreground">Гравців онлайн</div>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="p-4">
                   <div className="text-2xl font-bold text-primary">{favorites?.length || 0}</div>
-                  <div className="text-sm text-muted-foreground">Your Favorites</div>
+                  <div className="text-sm text-muted-foreground">Твоє обране</div>
                 </CardContent>
               </Card>
               <Card>
@@ -84,7 +88,7 @@ export default function Home() {
                   <div className="text-2xl font-bold text-primary">
                     {servers?.filter((s) => s.isOnline).length || 0}
                   </div>
-                  <div className="text-sm text-muted-foreground">Servers Online</div>
+                  <div className="text-sm text-muted-foreground">Серверів онлайн</div>
                 </CardContent>
               </Card>
             </div>
@@ -102,12 +106,12 @@ export default function Home() {
                   className="text-2xl font-bold"
                   style={{ fontFamily: "Space Grotesk, sans-serif" }}
                 >
-                  Your Favorites
+                  Твоє обране
                 </h2>
               </div>
               <Link href="/favorites">
                 <Button variant="ghost" className="gap-2">
-                  View All
+                  Переглянути все
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -134,13 +138,13 @@ export default function Home() {
                 className="text-2xl font-bold"
                 style={{ fontFamily: "Space Grotesk, sans-serif" }}
               >
-                Recently Added
+                Нещодавно додані
               </h2>
-              <p className="text-muted-foreground">New servers added to our directory</p>
+              <p className="text-muted-foreground">Нові сервери, додані до нашого каталогу</p>
             </div>
             <Link href="/servers">
               <Button variant="ghost" className="gap-2">
-                View All
+                Переглянути все
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>

@@ -1,10 +1,11 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
+import { setupAuth, isAuthenticated, isAdmin } from "./googleAuth";
 import { insertServerSchema, insertServerTagSchema } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
+import { wsManager } from "./websocket";
 
 export async function registerRoutes(server: Server, app: Express): Promise<void> {
   // Auth middleware
@@ -15,6 +16,9 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
@@ -202,6 +206,15 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
         { ...serverData, ownerId: req.user.claims.sub },
         tagIds
       );
+      
+      // Broadcast server creation to all clients
+      const serverWithTags = await storage.getServer(server.id);
+      if (serverWithTags) {
+        wsManager.broadcastServerCreated(serverWithTags);
+        const stats = await storage.getStats();
+        wsManager.broadcastStatsUpdate(stats);
+      }
+      
       res.status(201).json(server);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -227,6 +240,14 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
         return res.status(404).json({ message: "Server not found" });
       }
 
+      // Broadcast server update to all clients
+      const serverWithTags = await storage.getServer(id);
+      if (serverWithTags) {
+        wsManager.broadcastServerUpdate(serverWithTags);
+        const stats = await storage.getStats();
+        wsManager.broadcastStatsUpdate(stats);
+      }
+
       res.json(server);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -248,6 +269,11 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
       if (!deleted) {
         return res.status(404).json({ message: "Server not found" });
       }
+
+      // Broadcast server deletion to all clients
+      wsManager.broadcastServerDeleted(id);
+      const stats = await storage.getStats();
+      wsManager.broadcastStatsUpdate(stats);
 
       res.status(204).send();
     } catch (error) {
@@ -376,6 +402,50 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
     } catch (error) {
       console.error("Error fetching users:", error);
       res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  // Server monitoring endpoints
+  app.post("/api/servers/:id/check", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid server ID" });
+      }
+
+      const { updateServerStatus, queryServer } = await import("./monitor");
+      const server = await storage.getServer(id);
+      
+      if (!server) {
+        return res.status(404).json({ message: "Server not found" });
+      }
+
+      const status = await queryServer(server);
+      await updateServerStatus(id);
+      
+      // WebSocket broadcast is handled in updateServerStatus
+
+      res.json({ 
+        message: "Server status updated",
+        status,
+        server: await storage.getServer(id)
+      });
+    } catch (error) {
+      console.error("Error checking server:", error);
+      res.status(500).json({ message: "Failed to check server status" });
+    }
+  });
+
+  app.post("/api/admin/check-all-servers", isAuthenticated, isAdmin, async (_req, res) => {
+    try {
+      const { checkAllServers } = await import("./monitor");
+      // Run in background, don't wait for completion
+      checkAllServers().catch(console.error);
+      
+      res.json({ message: "Server status check initiated. This may take a few moments." });
+    } catch (error) {
+      console.error("Error initiating server check:", error);
+      res.status(500).json({ message: "Failed to initiate server check" });
     }
   });
 }

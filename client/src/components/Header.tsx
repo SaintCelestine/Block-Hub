@@ -19,9 +19,9 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { href: "/servers", label: "Browse Servers", icon: Server },
-    ...(isAuthenticated ? [{ href: "/favorites", label: "Favorites", icon: Heart }] : []),
-    ...(user?.isAdmin ? [{ href: "/admin", label: "Admin Panel", icon: Shield }] : []),
+    { href: "/servers", label: "Переглянути сервери", icon: Server },
+    ...(isAuthenticated ? [{ href: "/favorites", label: "Обране", icon: Heart }] : []),
+    ...(user?.isAdmin ? [{ href: "/admin", label: "Панель адміна", icon: Shield }] : []),
   ];
 
   return (
@@ -33,7 +33,7 @@ export function Header() {
               <Server className="h-5 w-5 text-primary-foreground" />
             </div>
             <span className="hidden font-bold text-xl sm:inline-block" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
-              MC Servers
+              Block Hub
             </span>
           </Link>
 
@@ -90,7 +90,7 @@ export function Header() {
                       <Link href="/admin">
                         <DropdownMenuItem className="cursor-pointer gap-2" data-testid="link-admin-dropdown">
                           <Shield className="h-4 w-4" />
-                          Admin Panel
+                          Панель адміна
                         </DropdownMenuItem>
                       </Link>
                       <DropdownMenuSeparator />
@@ -102,19 +102,19 @@ export function Header() {
                     data-testid="button-logout"
                   >
                     <LogOut className="h-4 w-4" />
-                    Log out
+                    Вийти
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
               <div className="flex items-center gap-2">
                 <Button variant="outline" onClick={() => (window.location.href = "/register")} data-testid="button-register">
-                  Sign Up
+                  Реєстрація
                 </Button>
                 <Button onClick={() => (window.location.href = "/login")} data-testid="button-login">
-                  <LogIn className="mr-2 h-4 w-4" />
-                  Sign In
-                </Button>
+                <LogIn className="mr-2 h-4 w-4" />
+                Увійти
+              </Button>
               </div>
             )}
 

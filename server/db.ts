@@ -1,16 +1,11 @@
-import { drizzle } from "drizzle-orm/better-sqlite3";
-import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import * as schema from "@shared/schema";
-import path from "path";
-import { fileURLToPath } from "url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Create connection pool
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
+});
 
-// Use DATABASE_URL if provided, otherwise default to local SQLite file
-const dbPath = process.env.DATABASE_URL || path.resolve(__dirname, "../../database.sqlite");
-
-export const sqlite = new Database(dbPath);
-sqlite.pragma("foreign_keys = ON"); // Enable foreign key constraints
-
-export const db = drizzle(sqlite, { schema });
+export const db = drizzle(pool, { schema });

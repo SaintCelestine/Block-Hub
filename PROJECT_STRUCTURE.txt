@@ -7,11 +7,11 @@ Block-Hub/
 |   +-- src/
 |       +-- main.tsx                 # React entry point
 |       +-- App.tsx                  # Main app component with routing
-|       +-- index.css                # Global styles
+|       +-- index.css                # Global styles (Enderman Purple theme)
 |       |
 |       +-- components/              # React components
 |       |   +-- Header.tsx           # Navigation header
-|       |   +-- ServerCard.tsx       # Server card display component
+|       |   +-- ServerCard.tsx       # Server card display component (with tag-colored borders)
 |       |   +-- ServerCardSkeleton.tsx  # Loading skeleton for server cards
 |       |   +-- ServerForm.tsx       # Form for creating/editing servers
 |       |   +-- TagForm.tsx          # Form for creating/editing tags
@@ -67,57 +67,95 @@ Block-Hub/
 |       |       +-- toggle.tsx
 |       |       +-- tooltip.tsx
 |       |
-|       +-- pages/                   # Page components
+|       +-- pages/                   # Page components (all in Ukrainian)
 |       |   +-- Landing.tsx          # Landing/home page (unauthenticated)
-|       |   +-- Home.tsx            # Home dashboard (authenticated)
-|       |   +-- Login.tsx           # Login page
-|       |   +-- Register.tsx        # Registration page
-|       |   +-- Servers.tsx         # Server listing page
-|       |   +-- ServerDetail.tsx    # Individual server detail page
-|       |   +-- Favorites.tsx       # User favorites page
-|       |   +-- Admin.tsx           # Admin panel
-|       |   +-- not-found.tsx      # 404 page
+|       |   +-- Home.tsx             # Home dashboard (authenticated)
+|       |   +-- Login.tsx            # Login page
+|       |   +-- Register.tsx         # Registration page
+|       |   +-- Servers.tsx          # Server listing page
+|       |   +-- ServerDetail.tsx     # Individual server detail page
+|       |   +-- Favorites.tsx        # User favorites page
+|       |   +-- Admin.tsx            # Admin panel
+|       |   +-- not-found.tsx        # 404 page
 |       |
-|       +-- hooks/                  # Custom React hooks
-|       |   +-- useAuth.ts          # Authentication hook
-|       |   +-- use-mobile.tsx      # Mobile detection hook
-|       |   +-- use-toast.ts        # Toast notification hook
+|       +-- hooks/                   # Custom React hooks
+|       |   +-- useAuth.ts           # Authentication hook
+|       |   +-- useWebSocket.ts      # WebSocket connection hook for real-time updates
+|       |   +-- use-mobile.tsx       # Mobile detection hook
+|       |   +-- use-toast.ts         # Toast notification hook
 |       |
-|       +-- lib/                    # Utility libraries
-|           +-- authUtils.ts        # Authentication utilities
-|           +-- queryClient.ts      # React Query client setup
-|           +-- utils.ts            # General utilities
+|       +-- lib/                     # Utility libraries
+|           +-- authUtils.ts         # Authentication utilities
+|           +-- queryClient.ts       # React Query client setup
+|           +-- utils.ts             # General utilities
 |
-+-- server/                         # Backend Express server
-|   +-- index.ts                    # Server entry point
-|   +-- db.ts                       # Database connection (SQLite)
-|   +-- routes.ts                   # API route handlers
-|   +-- storage.ts                  # Database operations layer
-|   +-- replitAuth.ts               # Authentication setup (Replit OIDC + local dev)
-|   +-- static.ts                   # Static file serving (production)
++-- server/                          # Backend Express server
+|   +-- index.ts                     # Server entry point (WebSocket + monitoring)
+|   +-- db.ts                        # Database connection (PostgreSQL/Supabase)
+|   +-- routes.ts                    # API route handlers
+|   +-- storage.ts                   # Database operations layer
+|   +-- googleAuth.ts                # Google OAuth authentication setup
+|   +-- monitor.ts                   # Server status monitoring (background jobs)
+|   +-- websocket.ts                 # WebSocket server for real-time updates
+|   +-- static.ts                    # Static file serving (production)
 |   +-- vite.ts                     # Vite dev server integration
 |
-+-- shared/                         # Shared code between client and server
-|   +-- schema.ts                   # Database schema (Drizzle ORM)
++-- shared/                          # Shared code between client and server
+|   +-- schema.ts                    # Database schema (Drizzle ORM - PostgreSQL)
 |
-+-- script/                         # Build and utility scripts
-|   +-- build.ts                    # Production build script
-|   +-- add-password-column.ts      # Database migration script
++-- script/                          # Build and utility scripts
+|   +-- build.ts                     # Production build script
+|   +-- add-password-column.ts       # Database migration script (legacy SQLite)
+|   +-- add-popular-servers.ts       # Script to add popular Minecraft servers
+|   +-- reset-admin-password.ts      # Script to reset admin password
+|   +-- reset-database.ts           # Script to reset database
+|   +-- test-server-query.ts         # Script to test server query functionality
 |
-+-- node_modules/                   # NPM dependencies (excluded from structure)
++-- migrations/                      # Database migrations (Drizzle)
 |
-+-- database.sqlite                 # SQLite database file
++-- node_modules/                    # NPM dependencies (excluded from structure)
 |
-+-- package.json                    # NPM package configuration
-+-- package-lock.json               # NPM lock file
-+-- tsconfig.json                   # TypeScript configuration
-+-- vite.config.ts                  # Vite build configuration
--- tailwind.config.ts              # Tailwind CSS configuration
--- postcss.config.js               # PostCSS configuration
--- drizzle.config.ts               # Drizzle ORM configuration
--- components.json                 # shadcn/ui configuration
--- .env                            # Environment variables (not in repo)
--- ANALYSIS.md                     # Project analysis document
--- design_guidelines.md            # Design system guidelines
--- replit.md                       # Replit-specific documentation
--- PROJECT_STRUCTURE.txt           # This file
++-- database.sqlite                  # SQLite database file (legacy, now using Supabase)
+|
++-- package.json                     # NPM package configuration
++-- package-lock.json                 # NPM lock file
++-- tsconfig.json                     # TypeScript configuration
++-- vite.config.ts                   # Vite build configuration
++-- tailwind.config.ts               # Tailwind CSS configuration
++-- postcss.config.js                # PostCSS configuration
++-- drizzle.config.ts                # Drizzle ORM configuration (PostgreSQL)
++-- components.json                  # shadcn/ui configuration
++-- .env                             # Environment variables (not in repo)
+|   |                                 # Required: DATABASE_URL, GOOGLE_CLIENT_ID,
+|   |                                 # GOOGLE_CLIENT_SECRET, SESSION_SECRET, BASE_URL
+|
++-- Documentation/
+|   +-- ANALYSIS.md                  # Project analysis document
+|   +-- DEPLOYMENT.md                # Deployment guide (Supabase migration)
+|   +-- HOW_TO_ADD_SERVERS.md        # Guide for adding servers
+|   +-- MONITORING_IMPLEMENTATION.md  # Server monitoring documentation
+|   +-- REACTIVITY_EXPLANATION.md    # Real-time updates explanation
+|   +-- design_guidelines.md         # Design system guidelines
+|   +-- replit.md                    # Replit-specific documentation (legacy)
+|   +-- PROJECT_STRUCTURE.txt        # This file
+|
+## Key Features:
+- ✅ Ukrainian language interface
+- ✅ Enderman Purple theme (270° hue)
+- ✅ Google OAuth authentication
+- ✅ Real-time server status updates via WebSockets
+- ✅ Background server monitoring (1-minute intervals)
+- ✅ Server cards with tag-colored borders
+- ✅ PostgreSQL database (Supabase)
+- ✅ Server querying with minecraft-server-util
+- ✅ Admin panel for server/tag/user management
+- ✅ User favorites system
+- ✅ Responsive design with dark/light mode
+
+## Tech Stack:
+- Frontend: React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Wouter, React Query
+- Backend: Express.js, TypeScript, WebSockets (ws)
+- Database: PostgreSQL (Supabase), Drizzle ORM
+- Authentication: Google OAuth 2.0, Passport.js
+- Server Monitoring: minecraft-server-util
+- Real-time: WebSockets for live updates

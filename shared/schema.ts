@@ -1,27 +1,29 @@
 import { sql, relations } from "drizzle-orm";
 import {
   index,
-  sqliteTable,
+  pgTable,
   text,
   integer,
-  blob,
-} from "drizzle-orm/sqlite-core";
+  timestamp,
+  boolean,
+  serial,
+} from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Session storage table for Replit Auth
-export const sessions = sqliteTable(
+// Session storage table
+export const sessions = pgTable(
   "sessions",
   {
     sid: text("sid").primaryKey(),
-    sess: text("sess").notNull(), // JSON stored as text in SQLite
-    expire: integer("expire", { mode: "timestamp" }).notNull(),
+    sess: text("sess").notNull(),
+    expire: timestamp("expire").notNull(),
   },
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
 // User storage table
-export const users = sqliteTable("users", {
+export const users = pgTable("users", {
   id: text("id").primaryKey().$defaultFn(() => {
     // Generate UUID v4
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
@@ -31,26 +33,26 @@ export const users = sqliteTable("users", {
     });
   }),
   email: text("email").unique().notNull(),
-  passwordHash: text("password_hash"), // Hashed password (nullable for migration)
+  passwordHash: text("password_hash"), // Hashed password (nullable for OAuth users)
   firstName: text("first_name"),
   lastName: text("last_name"),
   profileImageUrl: text("profile_image_url"),
-  isAdmin: integer("is_admin", { mode: "boolean" }).default(false),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+  isAdmin: boolean("is_admin").default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Server categories/tags table
-export const serverTags = sqliteTable("server_tags", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const serverTags = pgTable("server_tags", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   color: text("color").default("#22c55e"),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 // Minecraft servers table
-export const servers = sqliteTable("servers", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const servers = pgTable("servers", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   ipAddress: text("ip_address").notNull(),
   port: integer("port").default(25565),
@@ -61,26 +63,24 @@ export const servers = sqliteTable("servers", {
   iconUrl: text("icon_url"),
   websiteUrl: text("website_url"),
   discordUrl: text("discord_url"),
-  isOnline: integer("is_online", { mode: "boolean" }).default(true),
-  isFeatured: integer("is_featured", { mode: "boolean" }).default(false),
+  isOnline: boolean("is_online").default(false),
+  isFeatured: boolean("is_featured").default(false),
   ownerId: text("owner_id").references(() => users.id),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Server to tags junction table (many-to-many)
-export const serverToTags = sqliteTable("server_to_tags", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const serverToTags = pgTable("server_to_tags", {
   serverId: integer("server_id").references(() => servers.id, { onDelete: "cascade" }).notNull(),
   tagId: integer("tag_id").references(() => serverTags.id, { onDelete: "cascade" }).notNull(),
 });
 
 // User favorites table
-export const favorites = sqliteTable("favorites", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const favorites = pgTable("favorites", {
   userId: text("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   serverId: integer("server_id").references(() => servers.id, { onDelete: "cascade" }).notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 // Relations
@@ -128,7 +128,7 @@ export const favoritesRelations = relations(favorites, ({ one }) => ({
 export const insertUserSchema = createInsertSchema(users).omit({ createdAt: true, updatedAt: true });
 export const insertServerSchema = createInsertSchema(servers).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertServerTagSchema = createInsertSchema(serverTags).omit({ id: true, createdAt: true });
-export const insertFavoriteSchema = createInsertSchema(favorites).omit({ id: true, createdAt: true });
+export const insertFavoriteSchema = createInsertSchema(favorites).omit({ createdAt: true });
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;

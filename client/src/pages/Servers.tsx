@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { Search, Filter, X, Server as ServerIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,9 @@ import { ServerCardSkeleton } from "@/components/ServerCardSkeleton";
 import type { ServerWithTags, ServerTag } from "@shared/schema";
 
 export default function Servers() {
+  // Enable WebSocket for real-time updates
+  useWebSocket();
+
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string>("all");
   const [selectedVersion, setSelectedVersion] = useState<string>("all");
@@ -79,10 +83,10 @@ export default function Servers() {
             style={{ fontFamily: "Space Grotesk, sans-serif" }}
             data-testid="text-page-title"
           >
-            Browse Servers
+            Переглянути сервери
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Find your perfect Minecraft server from our collection
+            Знайди ідеальний сервер Minecraft з нашої колекції
           </p>
         </div>
 
@@ -91,7 +95,7 @@ export default function Servers() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search servers by name, description, or IP..."
+                placeholder="Пошук серверів за назвою, описом або IP..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-10"
@@ -103,10 +107,10 @@ export default function Servers() {
               <Select value={selectedTag} onValueChange={setSelectedTag}>
                 <SelectTrigger className="w-[140px]" data-testid="select-category">
                   <Filter className="mr-2 h-4 w-4" />
-                  <SelectValue placeholder="Category" />
+                  <SelectValue placeholder="Категорія" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="all">Всі категорії</SelectItem>
                   {tags?.map((tag) => (
                     <SelectItem key={tag.id} value={tag.id.toString()}>
                       {tag.name}
@@ -117,10 +121,10 @@ export default function Servers() {
 
               <Select value={selectedVersion} onValueChange={setSelectedVersion}>
                 <SelectTrigger className="w-[130px]" data-testid="select-version">
-                  <SelectValue placeholder="Version" />
+                  <SelectValue placeholder="Версія" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Versions</SelectItem>
+                  <SelectItem value="all">Всі версії</SelectItem>
                   {versions.map((version) => (
                     <SelectItem key={version} value={version!}>
                       {version}
@@ -131,12 +135,12 @@ export default function Servers() {
 
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-[130px]" data-testid="select-sort">
-                  <SelectValue placeholder="Sort by" />
+                  <SelectValue placeholder="Сортувати за" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="newest">Newest</SelectItem>
-                  <SelectItem value="players">Most Players</SelectItem>
-                  <SelectItem value="name">Name A-Z</SelectItem>
+                  <SelectItem value="newest">Найновіші</SelectItem>
+                  <SelectItem value="players">Найбільше гравців</SelectItem>
+                  <SelectItem value="name">Назва А-Я</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -144,10 +148,10 @@ export default function Servers() {
 
           {hasActiveFilters && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-muted-foreground">Active filters:</span>
+              <span className="text-sm text-muted-foreground">Активні фільтри:</span>
               {search && (
                 <Badge variant="secondary" className="gap-1">
-                  Search: {search}
+                  Пошук: {search}
                   <button onClick={() => setSearch("")}>
                     <X className="h-3 w-3" />
                   </button>
@@ -170,7 +174,7 @@ export default function Servers() {
                 </Badge>
               )}
               <Button variant="ghost" size="sm" onClick={clearFilters}>
-                Clear all
+                Очистити все
               </Button>
             </div>
           )}
@@ -178,8 +182,8 @@ export default function Servers() {
 
         <div className="mb-4 text-sm text-muted-foreground" data-testid="text-results-count">
           {isLoading
-            ? "Loading servers..."
-            : `${filteredServers?.length || 0} servers found`}
+            ? "Завантаження серверів..."
+            : `Знайдено ${filteredServers?.length || 0} серверів`}
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -194,15 +198,15 @@ export default function Servers() {
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted mb-4">
                 <ServerIcon className="h-8 w-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-semibold mb-2">No servers found</h3>
+              <h3 className="text-lg font-semibold mb-2">Серверів не знайдено</h3>
               <p className="text-muted-foreground max-w-md">
                 {hasActiveFilters
-                  ? "Try adjusting your filters or search terms to find what you're looking for."
-                  : "There are no servers listed yet. Check back later!"}
+                  ? "Спробуй змінити фільтри або пошукові терміни, щоб знайти те, що шукаєш."
+                  : "Поки що немає серверів у списку. Завітай пізніше!"}
               </p>
               {hasActiveFilters && (
                 <Button variant="outline" className="mt-4" onClick={clearFilters}>
-                  Clear filters
+                  Очистити фільтри
                 </Button>
               )}
             </div>

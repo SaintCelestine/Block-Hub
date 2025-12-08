@@ -20,7 +20,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  createUser(user: UpsertUser & { passwordHash: string }): Promise<User>;
+  createUser(user: UpsertUser & { passwordHash?: string | null }): Promise<User>;
   getAllUsers(): Promise<User[]>;
   
   // Server operations
@@ -69,7 +69,7 @@ export class DatabaseStorage implements IStorage {
       .insert(users)
       .values({
         ...userData,
-        isAdmin: isFirstUser ? true : userData.isAdmin,
+        isAdmin: isFirstUser ? true : (userData.isAdmin ?? false),
       })
       .onConflictDoUpdate({
         target: users.id,
@@ -82,7 +82,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(userData: UpsertUser & { passwordHash: string }): Promise<User> {
+  async createUser(userData: UpsertUser & { passwordHash?: string | null }): Promise<User> {
     // Check if this is the first user - make them admin
     const existingUsers = await db.select().from(users).limit(1);
     const isFirstUser = existingUsers.length === 0;
@@ -244,7 +244,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async addFavorite(userId: string, serverId: number): Promise<void> {
-    await db.insert(favorites).values({ userId, serverId }).onConflictDoNothing();
+    try {
+      await db.insert(favorites).values({ userId, serverId });
+    } catch (error: any) {
+      // Ignore duplicate key errors (PostgreSQL error code 23505)
+      if (error.code !== '23505') {
+        throw error;
+      }
+    }
   }
 
   async removeFavorite(userId: string, serverId: number): Promise<void> {

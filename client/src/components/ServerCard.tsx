@@ -41,15 +41,23 @@ export function ServerCard({ server }: ServerCardProps) {
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to update favorites",
+        title: "Помилка",
+        description: "Не вдалося оновити обране",
         variant: "destructive",
       });
     },
   });
 
+  // Get the first tag's color for the card border
+  const firstTagColor = server.tags && server.tags.length > 0 ? server.tags[0].color : undefined;
+  const cardBorderStyle = firstTagColor ? { borderColor: firstTagColor, borderWidth: '2px' } : {};
+
   return (
-    <Card className="group overflow-visible hover-elevate transition-all duration-200" data-testid={`card-server-${server.id}`}>
+    <Card 
+      className="group overflow-visible hover-elevate transition-all duration-200" 
+      data-testid={`card-server-${server.id}`}
+      style={cardBorderStyle}
+    >
       <CardContent className="p-4">
         <div className="flex gap-4">
           <div className="flex-shrink-0">
@@ -111,7 +119,7 @@ export function ServerCard({ server }: ServerCardProps) {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      {server.isFavorited ? "Remove from favorites" : "Add to favorites"}
+                      {server.isFavorited ? "Видалити з обраного" : "Додати в обране"}
                     </TooltipContent>
                   </Tooltip>
                 )}
@@ -163,7 +171,7 @@ export function ServerCard({ server }: ServerCardProps) {
                       )}
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{copied ? "Copied!" : "Copy IP"}</TooltipContent>
+                    <TooltipContent>{copied ? "Скопійовано!" : "Скопіювати IP"}</TooltipContent>
                 </Tooltip>
               </div>
 
@@ -180,7 +188,7 @@ export function ServerCard({ server }: ServerCardProps) {
                       <ExternalLink className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Visit website</TooltipContent>
+                  <TooltipContent>Відвідати сайт</TooltipContent>
                 </Tooltip>
               )}
             </div>

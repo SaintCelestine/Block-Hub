@@ -49,8 +49,8 @@ export default function ServerDetail() {
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to update favorites",
+        title: "Помилка",
+        description: "Не вдалося оновити обране",
         variant: "destructive",
       });
     },
@@ -97,12 +97,12 @@ export default function ServerDetail() {
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-16">
               <Globe className="h-16 w-16 text-muted-foreground mb-4" />
-              <h2 className="text-xl font-semibold mb-2">Server Not Found</h2>
+              <h2 className="text-xl font-semibold mb-2">Сервер не знайдено</h2>
               <p className="text-muted-foreground mb-4">
-                The server you're looking for doesn't exist or has been removed.
+                Сервер, який ти шукаєш, не існує або був видалений.
               </p>
               <Link href="/servers">
-                <Button>Browse Servers</Button>
+                <Button>Переглянути сервери</Button>
               </Link>
             </CardContent>
           </Card>
@@ -119,9 +119,9 @@ export default function ServerDetail() {
     <div className="min-h-screen py-8">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
         <Link href="/servers">
-          <Button variant="ghost" className="gap-2 mb-8" data-testid="button-back">
+              <Button variant="ghost" className="gap-2 mb-8" data-testid="button-back">
             <ArrowLeft className="h-4 w-4" />
-            Back to Servers
+            Назад до серверів
           </Button>
         </Link>
 
@@ -162,14 +162,14 @@ export default function ServerDetail() {
                               }`}
                             />
                             <span className="text-sm text-muted-foreground">
-                              {server.isOnline ? "Online" : "Offline"}
+                              {server.isOnline ? "Онлайн" : "Офлайн"}
                             </span>
                           </div>
                           {server.version && (
                             <Badge variant="secondary">{server.version}</Badge>
                           )}
                           {server.isFeatured && (
-                            <Badge variant="default">Featured</Badge>
+                            <Badge variant="default">Рекомендований</Badge>
                           )}
                         </div>
                       </div>
@@ -210,7 +210,7 @@ export default function ServerDetail() {
             {server.description && (
               <Card>
                 <CardHeader>
-                  <CardTitle>About This Server</CardTitle>
+                  <CardTitle>Про цей сервер</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground whitespace-pre-wrap" data-testid="text-description">
@@ -224,7 +224,7 @@ export default function ServerDetail() {
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Connect</CardTitle>
+                <CardTitle className="text-base">Підключення</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-2 bg-muted rounded-lg px-4 py-3">
@@ -248,7 +248,7 @@ export default function ServerDetail() {
                         )}
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>{copied ? "Copied!" : "Copy IP"}</TooltipContent>
+                    <TooltipContent>{copied ? "Скопійовано!" : "Скопіювати IP"}</TooltipContent>
                   </Tooltip>
                 </div>
 
@@ -261,7 +261,7 @@ export default function ServerDetail() {
                       data-testid="button-website"
                     >
                       <ExternalLink className="h-4 w-4" />
-                      Visit Website
+                      Відвідати сайт
                     </Button>
                   )}
                   {server.discordUrl && (
@@ -272,7 +272,7 @@ export default function ServerDetail() {
                       data-testid="button-discord"
                     >
                       <SiDiscord className="h-4 w-4" />
-                      Join Discord
+                      Приєднатися до Discord
                     </Button>
                   )}
                 </div>
@@ -281,14 +281,14 @@ export default function ServerDetail() {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Players</CardTitle>
+                <CardTitle className="text-base">Гравці</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm" data-testid="text-player-count">
-                      {server.currentPlayers}/{server.maxPlayers} online
+                      {server.currentPlayers}/{server.maxPlayers} онлайн
                     </span>
                   </div>
                   <span className="text-sm text-muted-foreground">{playerPercentage}%</span>

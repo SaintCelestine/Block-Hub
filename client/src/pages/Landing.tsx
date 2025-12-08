@@ -6,8 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 import type { ServerWithTags } from "@shared/schema";
 import { ServerCard } from "@/components/ServerCard";
 import { ServerCardSkeleton } from "@/components/ServerCardSkeleton";
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 export default function Landing() {
+  // Enable WebSocket for real-time updates
+  useWebSocket();
+
   const { data: featuredServers, isLoading } = useQuery<ServerWithTags[]>({
     queryKey: ["/api/servers?featured=true"],
   });
@@ -19,18 +23,18 @@ export default function Landing() {
   const features = [
     {
       icon: Server,
-      title: "Discover Servers",
-      description: "Browse thousands of Minecraft servers with detailed information and player counts",
+      title: "Відкривай сервери",
+      description: "Переглядай тисячі серверів Minecraft з детальною інформацією та кількістю гравців",
     },
     {
       icon: Gamepad2,
-      title: "Multiple Game Modes",
-      description: "Find survival, creative, PvP, minigames, and more server types",
+      title: "Різні режими гри",
+      description: "Знаходь сервери виживання, креативу, PvP, міні-ігор та інші типи",
     },
     {
       icon: Users,
-      title: "Active Community",
-      description: "Join vibrant communities and connect with players worldwide",
+      title: "Активна спільнота",
+      description: "Приєднуйся до яскравих спільнот та спілкуйся з гравцями з усього світу",
     },
   ];
 
@@ -60,13 +64,13 @@ export default function Landing() {
               style={{ fontFamily: "Space Grotesk, sans-serif" }}
               data-testid="text-hero-title"
             >
-              Discover the Best
-              <span className="block text-primary">Minecraft Servers</span>
+              Відкривай найкращі
+              <span className="block text-primary">Minecraft сервери</span>
             </h1>
             
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-              Find and connect to amazing Minecraft servers. Browse survival, creative, PvP, minigames, and more.
-              Your next adventure starts here.
+              Знаходь та підключайся до чудових серверів Minecraft. Переглядай сервери виживання, креативу, PvP, міні-ігор та інші.
+              Твоя наступна пригода починається тут.
             </p>
 
             {stats && (
@@ -75,14 +79,14 @@ export default function Landing() {
                   <div className="text-3xl font-bold text-primary" data-testid="text-server-count">
                     {stats.servers}+
                   </div>
-                  <div className="text-sm text-muted-foreground">Servers Listed</div>
+                  <div className="text-sm text-muted-foreground">Серверів у списку</div>
                 </div>
                 <div className="h-8 w-px bg-border" />
                 <div className="text-center">
                   <div className="text-3xl font-bold text-primary" data-testid="text-player-count">
                     {stats.players.toLocaleString()}+
                   </div>
-                  <div className="text-sm text-muted-foreground">Players Online</div>
+                  <div className="text-sm text-muted-foreground">Гравців онлайн</div>
                 </div>
               </div>
             )}
@@ -90,7 +94,7 @@ export default function Landing() {
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Link href="/servers">
                 <Button size="lg" className="gap-2 text-base" data-testid="button-browse-servers">
-                  Browse Servers
+                  Переглянути сервери
                   <ArrowRight className="h-5 w-5" />
                 </Button>
               </Link>
@@ -100,11 +104,11 @@ export default function Landing() {
                 onClick={() => (window.location.href = "/login")}
                 data-testid="button-sign-in-hero"
               >
-                Sign In
+                Увійти
               </Button>
               <Link href="/register">
                 <Button size="lg" variant="secondary" data-testid="button-register-hero">
-                  Create Account
+                  Створити акаунт
                 </Button>
               </Link>
             </div>
@@ -119,10 +123,10 @@ export default function Landing() {
               className="text-3xl font-bold"
               style={{ fontFamily: "Space Grotesk, sans-serif" }}
             >
-              Browse by Category
+              Перегляд за категоріями
             </h2>
             <p className="mt-2 text-muted-foreground">
-              Find servers that match your playstyle
+              Знаходь сервери, які відповідають твоєму стилю гри
             </p>
           </div>
 
@@ -170,15 +174,15 @@ export default function Landing() {
                   className="text-3xl font-bold"
                   style={{ fontFamily: "Space Grotesk, sans-serif" }}
                 >
-                  Featured Servers
+                  Рекомендовані сервери
                 </h2>
                 <p className="mt-2 text-muted-foreground">
-                  Top-rated servers picked by our community
+                  Найкращі сервери, обрані нашою спільнотою
                 </p>
               </div>
               <Link href="/servers">
                 <Button variant="outline" className="gap-2">
-                  View All
+                  Переглянути всі
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -205,11 +209,11 @@ export default function Landing() {
                 <Server className="h-4 w-4 text-primary-foreground" />
               </div>
               <span className="font-semibold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
-                MC Servers
+                Block Hub
               </span>
             </div>
             <p className="text-sm text-muted-foreground">
-              Find and connect to the best Minecraft servers
+              Знаходь та підключайся до найкращих серверів Minecraft
             </p>
           </div>
         </div>
