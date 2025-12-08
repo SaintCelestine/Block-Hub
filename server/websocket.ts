@@ -2,6 +2,11 @@ import { WebSocketServer, WebSocket } from "ws";
 import type { Server } from "http";
 import type { ServerWithTags } from "@shared/schema";
 
+// Extend WebSocket type to include isAlive property for keep-alive mechanism
+interface ExtendedWebSocket extends WebSocket {
+  isAlive?: boolean;
+}
+
 export interface WebSocketMessage {
   type: "server_update" | "server_created" | "server_deleted" | "stats_update";
   data: any;
@@ -9,20 +14,19 @@ export interface WebSocketMessage {
 
 class WebSocketManager {
   private wss: WebSocketServer | null = null;
-  private clients: Set<WebSocket> = new Set();
+  private clients: Set<ExtendedWebSocket> = new Set();
 
   initialize(server: Server) {
     this.wss = new WebSocketServer({ server, path: "/ws" });
 
     this.wss.on("connection", (ws: WebSocket) => {
       console.log("[WebSocket] Client connected");
-      this.clients.add(ws);
-      
-      // Initialize isAlive flag for keep-alive mechanism
-      (ws as any).isAlive = true;
+      const extendedWs = ws as ExtendedWebSocket;
+      extendedWs.isAlive = true;
+      this.clients.add(extendedWs);
 
       // Send welcome message
-      ws.send(
+      extendedWs.send(
         JSON.stringify({
           type: "connected",
           message: "Connected to real-time updates",
@@ -30,21 +34,21 @@ class WebSocketManager {
       );
 
       // Handle client disconnect
-      ws.on("close", () => {
+      extendedWs.on("close", () => {
         console.log("[WebSocket] Client disconnected");
-        this.clients.delete(ws);
+        this.clients.delete(extendedWs);
       });
 
       // Handle errors
-      ws.on("error", (error) => {
+      extendedWs.on("error", (error) => {
         console.error("[WebSocket] Error:", error);
-        this.clients.delete(ws);
+        this.clients.delete(extendedWs);
       });
 
       // Handle pong (keep-alive)
-      ws.on("pong", () => {
-        // Mark client as alive when it responds to ping
-        (ws as any).isAlive = true;
+      extendedWs.on("pong", () => {
+        // Mark client as alive when pong is received
+        extendedWs.isAlive = true;
       });
     });
 
