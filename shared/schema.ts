@@ -7,6 +7,7 @@ import {
   timestamp,
   boolean,
   serial,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -71,17 +72,29 @@ export const servers = pgTable("servers", {
 });
 
 // Server to tags junction table (many-to-many)
-export const serverToTags = pgTable("server_to_tags", {
-  serverId: integer("server_id").references(() => servers.id, { onDelete: "cascade" }).notNull(),
-  tagId: integer("tag_id").references(() => serverTags.id, { onDelete: "cascade" }).notNull(),
-});
+export const serverToTags = pgTable(
+  "server_to_tags",
+  {
+    serverId: integer("server_id").references(() => servers.id, { onDelete: "cascade" }).notNull(),
+    tagId: integer("tag_id").references(() => serverTags.id, { onDelete: "cascade" }).notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.serverId, table.tagId] }),
+  })
+);
 
 // User favorites table
-export const favorites = pgTable("favorites", {
-  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
-  serverId: integer("server_id").references(() => servers.id, { onDelete: "cascade" }).notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const favorites = pgTable(
+  "favorites",
+  {
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+    serverId: integer("server_id").references(() => servers.id, { onDelete: "cascade" }).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.serverId] }),
+  })
+);
 
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({

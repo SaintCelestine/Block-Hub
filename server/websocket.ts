@@ -17,6 +17,9 @@ class WebSocketManager {
     this.wss.on("connection", (ws: WebSocket) => {
       console.log("[WebSocket] Client connected");
       this.clients.add(ws);
+      
+      // Initialize isAlive flag for keep-alive mechanism
+      (ws as any).isAlive = true;
 
       // Send welcome message
       ws.send(
@@ -40,7 +43,8 @@ class WebSocketManager {
 
       // Handle pong (keep-alive)
       ws.on("pong", () => {
-        // Client is still alive
+        // Mark client as alive when it responds to ping
+        (ws as any).isAlive = true;
       });
     });
 
