@@ -9,7 +9,7 @@
     "start": "cross-env NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
     "db:push": "drizzle-kit push",
-    "db:reset": "tsx script/reset-admin-password.ts",
+    "db:reset": "tsx script/reset-database.ts",
     "admin:reset-password": "tsx script/reset-admin-password.ts",
     "servers:add-popular": "tsx script/add-popular-servers.ts"
   },
